@@ -137,10 +137,12 @@ class Build:
     def libraries(self):
         with open(f'{source}/third_party/libraries.json') as f:
             recipe = json.load(f)
-        self.objects = []
+        self.objects, self.of_library = [], {it: [] for it in recipe['of library']}
         for n, group in enumerate(recipe['groups']):
             to = {it: f'{self.third}/{n}/{it.replace("/", "_")}.o' for it in group['files']}
             self.objects += to.values()
+            for name, files in recipe['of library'].items():
+                self.of_library[name] += [to[it] for it in group['files'] if it in files]
             kinds = {'.c': 'c', '.S': 'assembly'}
 
             def compile(file):
@@ -273,7 +275,10 @@ class Build:
         """Makes a program, or finds that it is as it should be, and puts it into the folder `to`. Gives its path."""
         features, at, rt = self.plan['programs'][name], f'{self.work}/{how}/{name}', self.rt(how)
         os.makedirs(at, exist_ok=True)
-        builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] else f'{source}/src/snapshot/embedded/embedded-empty.S'
+        # A library for other programs shows what it links, and then keeps it. So it only links what it has to.
+        is_library = name.endswith('.so')
+        libraries = self.of_library[name] if is_library else self.objects
+        builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] and not is_library else f'{source}/src/snapshot/embedded/embedded-empty.S'
         by_profile = how == 'release' and self.profile is not None
         objects, laid = [f'{at}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts'
 
@@ -293,15 +298,17 @@ class Build:
             self.compile('imports', 'v8', '--output', f'{at}/imports.o', *objects)
             native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S'))] + [f'{source}/natives.c', builtins]
             own = [f'{at}/{os.path.basename(it)}.o' for it in native]
-            self.at_once(lambda it: self.run([f'{self.clang}/bin/clang', '-O2', '-fPIC', '-fno-omit-frame-pointer', '-ffunction-sections', '-fdata-sections', '-c', it[0], '-o', it[1]]), list(zip(native, own)))
+            flags = ['-O2', '-fPIC', '-fno-omit-frame-pointer', '-ffunction-sections', '-fdata-sections', *(['-DRT_LIBRARY', '-fvisibility=hidden'] if is_library else [])]
+            kind = ['-shared', '-rdynamic', '-Wl,-z,defs', '-Wl,-z,nodelete', f'-Wl,-soname={name}'] if is_library else ['-static-pie']
+            self.at_once(lambda it: self.run([f'{self.clang}/bin/clang', *flags, '-c', it[0], '-o', it[1]]), list(zip(native, own)))
             runtime = self.run([f'{self.clang}/bin/clang', '--target=x86_64-unknown-linux-gnu', '--rtlib=compiler-rt', '-print-libgcc-file-name']).strip()
-            self.run([f'{self.clang}/bin/clang++', f'{at}/imports.o', *own, '--target=x86_64-unknown-linux-gnu', '-static-pie', '-nostdlib++', '-fuse-ld=lld', '-Wl,--build-id=fast',
+            self.run([f'{self.clang}/bin/clang++', f'{at}/imports.o', *own, '--target=x86_64-unknown-linux-gnu', *kind, '-nostdlib++', '-fuse-ld=lld', '-Wl,--build-id=fast',
                       '-Wl,-z,noexecstack', '-Wl,-z,relro', '-Wl,-z,now', '-Wl,--icf=all', '-Wl,--gc-sections', '-Wl,--no-demangle', f'-Wl,-Map={at}/image.map',
-                      '-Wl,--start-lib', *self.objects, '-Wl,--end-lib', runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
+                      '-Wl,--start-lib', *libraries, '-Wl,--end-lib', runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
 
         def order():
             # With `--thread` no function needs r14 or r15 any more, and V8's machine code calls ours without a stub.
-            how = [f'--thread={thread_register(f"{at}/image")}', *(['--no-fold'] if name in self.plan['not folded'] else [])]
+            how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else [])]
             return self.run([self.layout, 'apply', *how, objects[0], self.order, laid]).strip().replace('\n', '; ')
 
         def link():
@@ -318,7 +325,7 @@ class Build:
 
         self.step(f'{how}/{name}/bodies', [*self.code(features), f'{rt}.rti', ' '.join(features)], bodies, [f'{at}/v8.rtb'])
         self.step(f'{how}/{name}/machine code', [f'{at}/v8.rtb', f'{rt}.rtb', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
-        self.step(f'{how}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}'], image, [f'{at}/image'])
+        self.step(f'{how}/{name}/image', [*objects, *libraries, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}'], image, [f'{at}/image'])
         if by_profile:
             self.step(f'{how}/{name}/order', [objects[0], self.order, self.layout, f'{at}/image'], order, [laid])
         self.step(f'{how}/{name}/link', [laid if by_profile else objects[0], *objects[1:], f'{at}/image'], link, [f'{at}/{name}'])

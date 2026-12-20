@@ -17,3 +17,4 @@ turbo*.json
 maglev*.json
 v8_trace*.json
 *.heapsnapshot
+v8.log
